@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="uz"><head><meta charset="utf-8"><title>Natijalarni birlashtirish</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#e9f3ff;--panel:#fff;--ink:#14213d;--mut:#51607f;--line:#bcd0ee;--d:#3d7cff}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1a33;--panel:#17264a;--ink:#f1f5ff;--mut:#a9b8dd;--line:#2d4073}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,"Segoe UI",Arial,sans-serif;padding:16px}
+main{max-width:1000px;margin:0 auto}h1{margin:.2rem 0}h2{margin:1.2rem 0 .4rem}
+.box{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0}
+button,label.b{font:inherit;font-weight:700;border:2px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);padding:6px 12px;cursor:pointer;display:inline-block}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--d);outline-offset:2px}
+table{width:100%;border-collapse:collapse;font-size:.92rem}th,td{border-bottom:1px solid var(--line);padding:4px 8px;text-align:left}
+th{cursor:pointer;user-select:none;white-space:nowrap}th:hover{color:var(--d)}
+input[type=file]{display:none}.mut{color:var(--mut)}select{font:inherit;padding:4px 8px;border-radius:8px;border:2px solid var(--line);background:var(--panel);color:var(--ink)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+</style></head><body><main>
+<h1>Natijalarni birlashtirish</h1>
+<p class="mut">Har bir kompyuterdan olingan <b>natijalar-….csv</b> fayllarini tanlang. Hammasi shu sahifada birlashtiriladi. Fayllar internetga yuborilmaydi, hammasi shu kompyuterda qoladi.</p>
+<div class="box"><div class="bar"><label class="b" for="f">📂 CSV fayllarni tanlash</label><input id="f" type="file" accept=".csv,text/csv" multiple>
+<span id="info" class="mut">Hali fayl tanlanmadi</span></div></div>
+<div id="res" hidden>
+<div class="bar"><label>Sinf: <select id="cls"><option value="">Hammasi</option></select></label>
+<button id="dl1">⬇ Reytingni CSV qilish</button><button id="dl2">⬇ Barcha urinishlarni CSV qilish</button></div>
+<h2>Reyting</h2><p class="mut">Har bosqichning eng yaxshi urinishi hisoblanadi (ko‘proq yulduz, keyin kam xato, keyin kam vaqt). Ustun nomini bossangiz, saralanadi.</p>
+<div class="box"><table id="rt"></table></div>
+<h2>Barcha urinishlar</h2><div class="box"><table id="at"></table></div>
+</div>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+let ALL=[],SORT={k:3,d:-1};
+function parseCsv(txt){txt=txt.replace(/^\ufeff/,'');const first=txt.split(/\r?\n/)[0]||'';const sep=(first.match(/;/g)||[]).length>=(first.match(/,/g)||[]).length?';':',';
+const rows=[];let row=[],f='',q=false;for(let i=0;i<txt.length;i++){const c=txt[i];
+if(q){if(c=='"'){if(txt[i+1]=='"'){f+='"';i++}else q=false}else f+=c}
+else if(c=='"')q=true;else if(c==sep){row.push(f);f=''}else if(c=='\n'||c=='\r'){if(c=='\r'&&txt[i+1]=='\n')i++;row.push(f);f='';if(row.length>1||row[0]!=='')rows.push(row);row=[]}else f+=c}
+if(f!==''||row.length){row.push(f);rows.push(row)}
+if(!rows.length)return[];const h=rows[0].map(x=>x.trim().toLowerCase());return rows.slice(1).map(r=>{const o={};h.forEach((k,i)=>o[k]=(r[i]||'').replace(/^'(?=[=+\-@])/,''));return o})}
+function norm(o){return{id:o.id||'',t:o.vaqt||'',ism:(o.ism||'').trim(),sinf:(o.sinf||'').trim(),pc:o.pc||'',bosqich:+o.bosqich||0,nom:o.nom||'',yulduz:+o.yulduz||0,xato:+o.xato||0,soniya:+o.soniya||0,ot:+o.otkazildi||0}}
+function aggregate(rows){const P={};rows.forEach(r=>{if(!r.ism)return;const k=r.ism.toLowerCase()+'|'+r.sinf.toLowerCase();const p=P[k]||(P[k]={ism:r.ism,sinf:r.sinf,lv:{},last:0});
+const t=new Date(r.t).getTime()||0;if(t>p.last)p.last=t;const c=p.lv[r.bosqich];
+if(!c||r.yulduz>c.yulduz||(r.yulduz==c.yulduz&&(r.xato<c.xato||(r.xato==c.xato&&r.soniya<c.soniya))))p.lv[r.bosqich]=r});
+return Object.values(P).map(p=>{let y=0,e=0,s=0,d=0;Object.values(p.lv).forEach(c=>{y+=c.yulduz;e+=c.xato;s+=c.soniya;if(c.yulduz>0)d++});return[p.ism,p.sinf,d,y,e,s,p.last]})}
+const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0'),p2=n=>String(n).padStart(2,'0');
+const fdt=t=>{const d=new Date(t);return isNaN(d)?'':p2(d.getDate())+'.'+p2(d.getMonth()+1)+' '+p2(d.getHours())+':'+p2(d.getMinutes())};
+function cell(tr,v){const td=document.createElement('td');td.textContent=v;tr.appendChild(td)}
+function table(t,heads,rows,sortable){t.textContent='';const hr=document.createElement('tr');heads.forEach((h,i)=>{const th=document.createElement('th');th.textContent=h+(sortable&&SORT.k==i?(SORT.d>0?' ▲':' ▼'):'');if(sortable)th.onclick=()=>{SORT=SORT.k==i?{k:i,d:-SORT.d}:{k:i,d:(i>=2?-1:1)};render()};hr.appendChild(th)});t.appendChild(hr);
+rows.forEach(r=>{const tr=document.createElement('tr');r.forEach(v=>cell(tr,v));t.appendChild(tr)})}
+const esc=v=>{v=String(v==null?'':v);if(/^[=+\-@]/.test(v))v="'"+v;return /[;"\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+function save(name,lines){const u=URL.createObjectURL(new Blob(['\ufeff'+lines.map(r=>r.map(esc).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+let CUR=[],CURA=[];
+function render(){const c=$('#cls').value;const rows=ALL.filter(r=>!c||r.sinf===c);
+let ag=aggregate(rows);const k=SORT.k;ag.sort((a,b)=>{const x=a[k],y=b[k];const r=(typeof x=='string')?x.localeCompare(y,'uz'):x-y;return r*SORT.d||b[3]-a[3]||a[4]-b[4]});CUR=ag;
+table($('#rt'),['Ism','Sinf','Tugatgan bosqich','Jami ★','Jami xato','Jami vaqt','Oxirgi faollik'],ag.map(r=>[r[0],r[1],r[2],r[3],r[4],mmss(r[5]),fdt(r[6])]),true);
+CURA=rows.slice().sort((a,b)=>new Date(b.t)-new Date(a.t));
+table($('#at'),['Vaqt','Ism','Sinf','PC','Bosqich','★','Xato','Vaqt'],CURA.map(r=>[fdt(r.t),r.ism,r.sinf,r.pc,r.bosqich+'. '+r.nom,r.ot?'o‘tkazildi':r.yulduz,r.xato,mmss(r.soniya)]),false)}
+$('#cls').onchange=render;
+$('#dl1').onclick=()=>save('reyting.csv',[['ism','sinf','tugatgan_bosqich','jami_yulduz','jami_xato','jami_soniya'],...CUR.map(r=>[r[0],r[1],r[2],r[3],r[4],r[5]])]);
+$('#dl2').onclick=()=>save('barcha-urinishlar.csv',[['vaqt','ism','sinf','pc','bosqich','nom','yulduz','xato','soniya','otkazildi'],...CURA.map(r=>[r.t,r.ism,r.sinf,r.pc,r.bosqich,r.nom,r.yulduz,r.xato,r.soniya,r.ot])]);
+$('#f').onchange=async e=>{const fs=[...e.target.files];const seen=new Set(),rows=[];let n=0;
+for(const f of fs){const o=parseCsv(await f.text());o.forEach(x=>{const r=norm(x);if(!r.ism)return;const id=r.id||(r.t+'|'+r.ism+'|'+r.bosqich);if(seen.has(id))return;seen.add(id);rows.push(r)});n++}
+ALL=rows;const cl=[...new Set(rows.map(r=>r.sinf).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'uz'));const s=$('#cls');s.textContent='';const o0=document.createElement('option');o0.value='';o0.textContent='Hammasi';s.appendChild(o0);cl.forEach(x=>{const o=document.createElement('option');o.value=x;o.textContent=x;s.appendChild(o)});
+$('#info').textContent=n+' ta fayl, '+rows.length+' ta natija (takrorlari olib tashlandi)';$('#res').hidden=!rows.length;render()};
+</script></body></html>
