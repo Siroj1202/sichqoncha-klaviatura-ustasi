@@ -3,6 +3,7 @@
 <meta name="claude:search" content="5-sinf o‘quvchilari uchun o‘quv o‘yini: 8 bosqichda (har biri 3 raund, vaqt hisoblagichi, pauza va o‘qituvchi uchun natijalar paneli bilan) sichqoncha amallari (chertish, ikki marta chertish, o‘ng tugma, sudrab o‘tkazish, g‘ildirak) va klaviatura (maxsus tugmalar, tezkor tugmalar, tayanch qator) mashq qilinadi. Ekranda bosiladigan, ko‘chiriladigan sichqoncha va klaviatura bor. Dance Mat Typing va Dragon Drop kabi trenajyorlarga o‘xshaydi, yulduzchalar bilan baholanadi.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
+<script>try{var _t=localStorage.getItem("tema");if(_t==="dark"||_t==="light")document.documentElement.dataset.theme=_t}catch(e){}</script>
 <style>
 :root{--bg:#e9f3ff;--panel:#fff;--ink:#14213d;--mut:#51607f;--a:#ff5d73;--b:#ffc533;--c:#1f9d5a;--d:#3d7cff;--line:#bcd0ee;--gold:#d99100;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1a33;--panel:#17264a;--ink:#f1f5ff;--mut:#a9b8dd;--line:#2d4073;--gold:#ffc533;color-scheme:dark}}
@@ -71,6 +72,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--d);outline-offs
 .tpc textarea{width:100%;height:120px;font:inherit;font-size:.75rem}
 .ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .sk[aria-pressed="true"]{background:#17804a;color:#fff;border-color:#17804a}
+#th[aria-pressed="true"]{background:#2d4073;border-color:#6fa0ff;color:#fff}
 /* Ekrandagi qurilmalar */
 #hud{position:fixed;inset:0;pointer-events:none;z-index:50;font-size:calc(15px*var(--z,1))}
 #hud[hidden]{display:none}
@@ -108,6 +110,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--d);outline-offs
 <span class="pill" id="rnd" hidden>Raund 1 / 3</span><span class="pill" id="tmr">⏱ 0:00</span><button class="sk" id="pb" title="Vaqtni to‘xtatish">⏸ Pauza</button>
 <button class="sk" id="tm" aria-pressed="true" title="Ekrandagi sichqonchani ko‘rsatish yoki yashirish">🖱️ Sichqoncha</button>
 <button class="sk" id="tk" aria-pressed="true" title="Ekrandagi klaviaturani ko‘rsatish yoki yashirish">⌨️ Klaviatura</button>
+<button class="sk" id="th" aria-pressed="false" title="Kunduzgi yoki tungi mavzu">🌙 Tungi</button>
 <button class="sk" id="zm" aria-label="Kichraytirish" title="Kichraytirish">A−</button><button class="sk" id="zp" aria-label="Kattalashtirish" title="Kattalashtirish">A+</button>
 <button class="sk" id="skip">Bosqichni o‘tkazish</button></div></div>
 <div id="trk" aria-label="Bosqichlar"></div>
@@ -340,6 +343,11 @@ if(!ui.m)dropVC();
 $('#tm').setAttribute('aria-pressed',String(!!ui.m));$('#tk').setAttribute('aria-pressed',String(!!ui.k));
 const hs=[[MP,'m'],[KP,'k']].filter(([w,k])=>!w.hidden&&!ui.p[k]).map(([w])=>w.offsetHeight);document.body.style.paddingBottom=hs.length?Math.max(...hs)+24+'px':'';save()}
 $('#tm').onclick=()=>{ui.m=+!ui.m;applyHud()};$('#tk').onclick=()=>{ui.k=+!ui.k;applyHud()};
+const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme:dark)').matches};
+function applyTh(){const d=isDark();$('#th').textContent=d?'☀️ Kunduzgi':'🌙 Tungi';$('#th').setAttribute('aria-pressed',String(d))}
+$('#th').onclick=()=>{const t=isDark()?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('tema',t)}catch(e){}applyTh()};
+try{matchMedia('(prefers-color-scheme:dark)').addEventListener('change',applyTh)}catch(e){}
+applyTh();
 $('#zm').onclick=()=>{ui.z=ZS[Math.max(0,ZS.indexOf(ui.z)-1)];applyHud()};$('#zp').onclick=()=>{ui.z=ZS[Math.min(ZS.length-1,ZS.indexOf(ui.z)+1)];applyHud()};
 addEventListener('resize',applyHud);document.body.tabIndex=-1;applyHud();
 
